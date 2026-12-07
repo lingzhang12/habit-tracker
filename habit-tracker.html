@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<meta name="theme-color" content="#f4f5f9">
+<title>Habits</title>
+<style>
+  :root {
+    --bg: #f4f5f9;
+    --card: #ffffff;
+    --text: #1d2133;
+    --muted: #7a8095;
+    --line: #e7e9f0;
+    --soft: #f1f2f7;
+    --accent: #5b6cff;
+    --shadow: 0 1px 2px rgba(20, 24, 40, .04), 0 8px 24px rgba(20, 24, 40, .07);
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 22px 16px 48px; }
+
+  /* Header */
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  header h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+  header .date { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .ring { --p: 0; width: 56px; height: 56px; border-radius: 50%; flex: none;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--line) 0);
+    display: grid; place-items: center; box-shadow: var(--shadow); }
+  .ring span { width: 44px; height: 44px; border-radius: 50%; background: var(--card);
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+
+  /* Add form */
+  form.add { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 18px; }
+  .field { background: var(--soft); border: 1.5px solid transparent; border-radius: 14px; padding: 12px 14px;
+    font-size: 16px; /* 16px stops iOS zoom on focus */ min-height: 48px; outline: none; width: 100%;
+    transition: border-color .15s, background .15s; }
+  .field:focus { border-color: var(--accent); background: #fff; }
+  select.field { appearance: none; -webkit-appearance: none; padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237a8095' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 13px center; }
+  .btn { background: var(--accent); color: #fff; border-radius: 14px; padding: 0 20px; min-height: 48px;
+    font-weight: 600; box-shadow: 0 4px 14px rgba(91, 108, 255, .3); transition: transform .1s; }
+  .btn:active { transform: scale(.97); }
+
+  /* Week nav */
+  .weeknav { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 12px; }
+  .weeknav .label { font-weight: 600; text-align: center; }
+  .weeknav .label small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+  .navbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow);
+    font-size: 20px; display: grid; place-items: center; }
+  .navbtn:disabled { opacity: .35; cursor: default; }
+  .linkbtn { color: var(--accent); font-weight: 600; font-size: 13px; padding: 4px 6px; }
+
+  /* Habit cards */
+  .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .habit { --c: var(--accent); min-width: 0; }
+  .habit .top { display: flex; align-items: center; gap: 12px; }
+  .habit .info { flex: 1; min-width: 0; }
+  .habit h3 { margin: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .habit h3::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--c); margin-right: 8px; vertical-align: 1px; }
+  .habit .meta { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .habit .meta .met { color: #1f9d6b; font-weight: 600; }
+  .streak { display: flex; align-items: baseline; gap: 3px; background: var(--soft); border-radius: 999px;
+    padding: 6px 11px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .streak b { font-size: 16px; color: var(--text); }
+  .streak.on { background: #fff3e8; color: #c4621b; }
+  .streak.on b { color: #b8550f; }
+  .check { width: 48px; height: 48px; border-radius: 50%; flex: none; border: 2px solid var(--line);
+    color: transparent; font-size: 22px; font-weight: 700; display: grid; place-items: center;
+    transition: background .15s, border-color .15s, transform .1s; }
+  .check:active { transform: scale(.92); }
+  .check:not(.done) { color: var(--line); }
+  .check.done { background: var(--c); border-color: var(--c); color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 40%, transparent); }
+
+  .bar { height: 6px; border-radius: 99px; background: var(--soft); margin: 14px 0 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--c); border-radius: 99px; transition: width .3s; }
+
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; min-width: 0; }
+  .cell .dl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .cell .dot { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 12px; background: var(--soft);
+    display: grid; place-items: center; font-size: 14px; font-weight: 600; color: var(--muted);
+    transition: background .15s, transform .1s; }
+  .cell:active .dot { transform: scale(.92); }
+  .cell.done .dot { background: var(--c); color: #fff; }
+  .cell.today .dot { box-shadow: inset 0 0 0 2px var(--c); }
+  .cell.today.done .dot { box-shadow: none; }
+  .cell.today .dl { color: var(--text); }
+  .cell.future { cursor: default; }
+  .cell.future .dot { opacity: .45; }
+
+  .actions { display: flex; justify-content: flex-end; gap: 4px; margin-top: 10px; }
+  .actions button { font-size: 13px; color: var(--muted); padding: 6px 10px; border-radius: 10px; }
+  .actions button:active { background: var(--soft); }
+  .actions .del { color: #d24a5a; }
+
+  .empty { text-align: center; color: var(--muted); padding: 36px 20px; }
+  .empty .big { font-size: 40px; margin-bottom: 6px; }
+
+  .tip { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+  .tip p { margin: 0; flex: 1; }
+  .tip button { color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 4px; }
+
+  footer { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+  footer button { font-size: 13px; color: var(--muted); background: var(--card); padding: 9px 14px;
+    border-radius: 12px; box-shadow: var(--shadow); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: var(--text); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 520px) {
+    header h1 { font-size: 26px; }
+    form.add { grid-template-columns: 1fr 1fr; }
+    form.add .name { grid-column: 1 / -1; }
+    .card { padding: 14px; }
+    .grid { gap: 5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Habits</h1>
+      <div class="date" id="todayLabel"></div>
+    </div>
+    <div class="ring" id="ring" title="Done today"><span id="ringText">0/0</span></div>
+  </header>
+
+  <div class="card tip" id="iosTip" hidden>
+    <p>On iPhone, tap <b>Share</b> then <b>Add to Home Screen</b>. It opens like an app and Safari keeps your data safely.</p>
+    <button id="closeTip" aria-label="Dismiss tip">×</button>
+  </div>
+
+  <form class="card add" id="addForm" autocomplete="off">
+    <input class="field name" id="habitName" maxlength="40" placeholder="New habit, e.g. Read 20 minutes" aria-label="Habit name" required>
+    <select class="field" id="habitTarget" aria-label="Target frequency">
+      <option value="7">Every day</option>
+      <option value="6">6× a week</option>
+      <option value="5">5× a week</option>
+      <option value="4">4× a week</option>
+      <option value="3" selected>3× a week</option>
+      <option value="2">2× a week</option>
+      <option value="1">1× a week</option>
+    </select>
+    <button class="btn" type="submit">Add</button>
+  </form>
+
+  <div class="weeknav">
+    <button class="navbtn" id="prevWeek" aria-label="Previous week">‹</button>
+    <div class="label"><span id="weekLabel"></span><small id="weekSub"></small></div>
+    <button class="navbtn" id="nextWeek" aria-label="Next week">›</button>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <footer>
+    <button id="exportBtn">Back up data</button>
+    <button id="importBtn">Restore backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const KEY = 'habitTracker.v1';
+  const COLORS = ['#5b6cff', '#22b07d', '#ff8a3d', '#e0559b', '#14a3c7', '#9b5cf6', '#e5a800'];
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const $ = s => document.querySelector(s);
+
+  let state = load();
+  let weekOffset = 0; // 0 = this week, -1 = last week, ...
+
+  // ---------- storage ----------
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.habits)) return s;
+    } catch (e) {}
+    return { habits: [] };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('Could not save: browser storage is unavailable'); }
+  }
+
+  // ---------- dates (local time) ----------
+  const pad = n => String(n).padStart(2, '0');
+  const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+  const weekStart = d => addDays(d, -((d.getDay() + 6) % 7)); // Monday
+  const fmt = (d, o) => d.toLocaleDateString(undefined, o);
+
+  // ---------- stats ----------
+  function countWeek(h, ws) {
+    let c = 0;
+    for (let i = 0; i < 7; i++) if (h.done[dkey(addDays(ws, i))]) c++;
+    return c;
+  }
+  // Daily habits: consecutive days. Weekly targets: consecutive weeks that met the target.
+  // Today / this week count once done, but an unfinished today / week doesn't break the streak.
+  function streak(h) {
+    const t = today();
+    if (h.target >= 7) {
+      let d = h.done[dkey(t)] ? t : addDays(t, -1), n = 0;
+      while (h.done[dkey(d)]) { n++; d = addDays(d, -1); }
+      return { n, unit: n === 1 ? 'day' : 'days' };
+    }
+    let ws = weekStart(t), n = 0;
+    if (countWeek(h, ws) >= h.target) n++;
+    ws = addDays(ws, -7);
+    while (countWeek(h, ws) >= h.target) { n++; ws = addDays(ws, -7); }
+    return { n, unit: n === 1 ? 'week' : 'weeks' };
+  }
+  function best(h) {
+    // longest run of consecutive days ever (shown in the Edit dialog's summary)
+    const keys = Object.keys(h.done).sort();
+    let bestRun = 0, run = 0, prev = null;
+    for (const k of keys) {
+      const [y, m, d] = k.split('-').map(Number);
+      const cur = new Date(y, m - 1, d);
+      run = prev && dkey(addDays(prev, 1)) === k ? run + 1 : 1;
+      bestRun = Math.max(bestRun, run);
+      prev = cur;
+    }
+    return bestRun;
+  }
+  const freqLabel = t => t >= 7 ? 'Every day' : `${t}× a week`;
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- render ----------
+  function render() {
+    const t = today(), tk = dkey(t);
+    const ws = addDays(weekStart(t), weekOffset * 7), we = addDays(ws, 6);
+
+    $('#todayLabel').textContent = fmt(t, { weekday: 'long', month: 'long', day: 'numeric' });
+    const sameMonth = ws.getMonth() === we.getMonth();
+    $('#weekLabel').textContent = `${fmt(ws, { month: 'short', day: 'numeric' })} – ${fmt(we, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
+    const sub = $('#weekSub');
+    if (weekOffset === 0) sub.textContent = 'This week';
+    else sub.innerHTML = `${weekOffset === -1 ? 'Last week' : `${-weekOffset} weeks ago`} · <button class="linkbtn" id="backToday">Back to this week</button>`;
+    $('#nextWeek').disabled = weekOffset >= 0;
+
+    const total = state.habits.length, doneToday = state.habits.filter(h => h.done[tk]).length;
+    $('#ringText').textContent = `${doneToday}/${total}`;
+    $('#ring').style.setProperty('--p', total ? Math.round(doneToday / total * 100) : 0);
+
+    const list = $('#list');
+    if (!total) {
+      list.innerHTML = `<div class="card empty"><div class="big">🌱</div>No habits yet.<br>Add your first one above.</div>`;
+      return;
+    }
+    list.innerHTML = state.habits.map(h => card(h, ws, t)).join('');
+  }
+
+  function card(h, ws, t) {
+    const tk = dkey(t);
+    const c = countWeek(h, ws);
+    const pct = Math.min(100, c / h.target * 100);
+    const s = streak(h);
+    let cells = '';
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(ws, i), k = dkey(d), done = !!h.done[k], fut = d > t;
+      const cls = ['cell', done && 'done', k === tk && 'today', fut && 'future'].filter(Boolean).join(' ');
+      cells += `<button class="${cls}" data-act="toggle" data-day="${k}" ${fut ? 'disabled' : ''}
+        aria-pressed="${done}" aria-label="${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}">
+        <span class="dl">${DAYS[i]}</span><span class="dot">${done ? '✓' : d.getDate()}</span></button>`;
+    }
+    const doneT = !!h.done[tk];
+    return `<article class="card habit" data-id="${h.id}" style="--c:${h.color}">
+      <div class="top">
+        <div class="info">
+          <h3>${esc(h.name)}</h3>
+          <p class="meta">${freqLabel(h.target)} · ${c >= h.target ? `<span class="met">${c}/${h.target} done ✓</span>` : `${c}/${h.target} this week`}</p>
+        </div>
+        <div class="streak ${s.n ? 'on' : ''}" title="Current streak">${s.n ? '🔥' : ''}<b>${s.n}</b>${s.unit}</div>
+        <button class="check ${doneT ? 'done' : ''}" data-act="toggle" data-day="${tk}" aria-pressed="${doneT}"
+          aria-label="${doneT ? 'Done today, tap to undo' : 'Mark done today'}">✓</button>
+      </div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="grid">${cells}</div>
+      <div class="actions">
+        <button data-act="edit">Edit</button>
+        <button data-act="del" class="del">Delete</button>
+      </div>
+    </article>`;
+  }
+
+  // ---------- actions ----------
+  $('#addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#habitName').value.trim();
+    if (!name) return;
+    const used = state.habits.map(h => h.color);
+    const color = COLORS.find(c => !used.includes(c)) || COLORS[state.habits.length % COLORS.length];
+    state.habits.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name, target: +$('#habitTarget').value, color, created: dkey(today()), done: {}
+    });
+    save();
+    $('#habitName').value = '';
+    $('#habitName').blur(); // hide the iPhone keyboard
+    weekOffset = 0;
+    render();
+    toast(`Added “${name}”`);
+  });
+
+  $('#list').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn || btn.disabled) return;
+    const id = btn.closest('.habit').dataset.id;
+    const h = state.habits.find(x => x.id === id);
+    if (!h) return;
+    const act = btn.dataset.act;
+
+    if (act === 'toggle') {
+      const k = btn.dataset.day;
+      if (h.done[k]) delete h.done[k]; else h.done[k] = true;
+      save(); render();
+    } else if (act === 'edit') {
+      const name = prompt('Habit name', h.name);
+      if (name === null) return;
+      const tRaw = prompt('Target: times per week (1–7, 7 = every day)', h.target);
+      if (tRaw === null) return;
+      const target = Math.min(7, Math.max(1, parseInt(tRaw, 10) || h.target));
+      if (name.trim()) h.name = name.trim().slice(0, 40);
+      h.target = target;
+      save(); render();
+      toast(`Saved. Longest daily run so far: ${best(h)} days`);
+    } else if (act === 'del') {
+      if (confirm(`Delete “${h.name}” and all its check-ins?`)) {
+        state.habits = state.habits.filter(x => x.id !== id);
+        save(); render();
+        toast('Habit deleted');
+      }
+    }
+  });
+
+  $('#prevWeek').addEventListener('click', () => { weekOffset--; render(); });
+  $('#nextWeek').addEventListener('click', () => { if (weekOffset < 0) { weekOffset++; render(); } });
+  $('#weekSub').addEventListener('click', e => { if (e.target.id === 'backToday') { weekOffset = 0; render(); } });
+
+  // Backup / restore (handy for moving data between devices)
+  $('#exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `habits-backup-${dkey(today())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || !Array.isArray(data.habits)) throw new Error();
+      if (!confirm(`Replace your current habits with the ${data.habits.length} in this backup?`)) return;
+      state = data; save(); weekOffset = 0; render();
+      toast('Backup restored');
+    } catch { toast('That file is not a habit backup'); }
+  });
+
+  // iPhone tip: shown in Safari (not when already opened from the Home Screen)
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && !navigator.standalone && !localStorage.getItem(KEY + '.tipClosed')) $('#iosTip').hidden = false;
+  $('#closeTip').addEventListener('click', () => {
+    $('#iosTip').hidden = true;
+    try { localStorage.setItem(KEY + '.tipClosed', '1'); } catch (e) {}
+  });
+
+  // Toast
+  let tt;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // Refresh when the app comes back (e.g. reopened the next morning)
+  let lastDay = dkey(today());
+  const refresh = () => { const k = dkey(today()); if (k !== lastDay) { lastDay = k; render(); } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  setInterval(refresh, 60000);
+  window.addEventListener('storage', e => { if (e.key === KEY) { state = load(); render(); } });
+
+  render();
+})();
+</script>
+</body>
+</html>
